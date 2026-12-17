@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#153d70">
+<title>Reception Queue System - Preview</title>
+<style>
+:root{--blue:#2563eb;--navy:#153d70;--bg:#f3f6fb;--ink:#172033;--muted:#64748b;--line:#e2e8f0;--green:#16a34a;--orange:#ea580c;--red:#dc2626}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#153d70,#2563eb);color:#fff;padding:20px max(16px,calc((100% - 1100px)/2));}
+header h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#dbeafe;font-size:13px}
+main{max-width:1100px;margin:18px auto;padding:0 14px}
+.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:14px}
+.tab{border:1px solid var(--line);background:#fff;color:#334155;padding:12px 16px;border-radius:12px;font-weight:bold;white-space:nowrap;cursor:pointer}
+.tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat,.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 2px 8px #0f172a08}
+.stat{text-align:center}.stat strong{display:block;font-size:26px;color:var(--blue)}.stat span{font-size:12px;color:var(--muted)}
+.panel h2{font-size:18px;margin:0 0 14px}.muted{color:var(--muted);font-size:13px}
+label{display:block;font-size:13px;font-weight:bold;margin:12px 0 6px}
+input,select{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:#fff}.phone-field{display:flex;direction:ltr;align-items:stretch}.phone-prefix{display:flex;align-items:center;padding:0 14px;background:#eff6ff;border:1px solid #cbd5e1;border-right:0;border-radius:10px 0 0 10px;color:#1d4ed8;font-weight:bold;white-space:nowrap}.phone-field input{border-radius:0 10px 10px 0;direction:ltr;text-align:left}
+button{border:0;border-radius:10px;padding:11px 14px;font:inherit;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}.primary{background:var(--blue);color:#fff}.success{background:var(--green);color:#fff}.warning{background:var(--orange);color:#fff}.danger{background:var(--red);color:#fff}.light{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}.gray{background:#f1f5f9;color:#334155;border:1px solid var(--line)}
+.full{width:100%;margin-top:16px}.ticket-result{margin-top:16px;background:#eff6ff;border:1px dashed #93c5fd;border-radius:14px;text-align:center;padding:18px}.ticket-result strong{display:block;font-size:38px;color:var(--blue);margin:7px}
+.hidden{display:none!important}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:720px}th,td{text-align:right;padding:12px 9px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}th{color:#475569;background:#f8fafc}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{font-size:12px;padding:8px 10px}.pill{display:inline-block;border-radius:99px;padding:5px 9px;font-size:11px;background:#fef3c7;color:#92400e}.pill.called{background:#dcfce7;color:#166534}.pill.closed{background:#e2e8f0;color:#475569}
+.display-box{background:var(--navy);color:#fff;border-radius:16px;text-align:center;padding:30px 16px;margin:12px 0}.display-box .number{font-size:clamp(42px,10vw,72px);font-weight:bold;color:#bfdbfe;direction:ltr}.display-box .person{font-size:20px;margin-top:8px}.display-box .service{color:#dbeafe;margin-top:6px}
+.notice{padding:10px 12px;border-radius:10px;margin-top:12px;background:#ecfdf5;color:#166534;font-size:13px}.notice.error{background:#fef2f2;color:#991b1b}
+.empty{text-align:center;color:var(--muted);padding:24px}
+.small-note{font-size:12px;color:var(--muted);line-height:1.7;margin-top:12px}
+footer{text-align:center;color:#94a3b8;font-size:11px;padding:22px}
+@media(max-width:600px){header{padding:18px 16px}.stats{gap:7px}.stat{padding:12px 5px}.stat strong{font-size:22px}.stat span{font-size:11px}.panel{padding:13px}.tab{padding:11px 13px;font-size:13px}}
+</style>
+</head>
+<body>
+<header><h1>Reception Queue Management</h1><p>نظام إدارة طوابير الاستقبال — نسخة تجريبية محلية</p></header>
+<main>
+  <div class="stats">
+    <div class="stat"><strong id="waitingCount">0</strong><span>في الانتظار</span></div>
+    <div class="stat"><strong id="calledCount">0</strong><span>جاري الاستدعاء</span></div>
+    <div class="stat"><strong id="closedCount">0</strong><span>تم إنهاؤها</span></div>
+  </div>
+  <nav class="tabs">
+    <button class="tab active" data-tab="customer">سحب تذكرة</button>
+    <button class="tab" data-tab="employee">شاشة الموظف</button>
+    <button class="tab" data-tab="display">شاشة الانتظار</button>
+  </nav>
+
+  <section id="customer" class="panel">
+    <h2>إنشاء تذكرة جديدة</h2>
+    <p class="muted">أدخل بيانات العميل واختر الخدمة المطلوبة.</p>
+    <form id="ticketForm">
+      <label for="customerName">اسم العميل</label><input id="customerName" required maxlength="100" placeholder="اسم العميل">
+      <label for="mobile">رقم الموبايل</label><div class="phone-field" dir="ltr"><span class="phone-prefix">+20</span><input id="mobile" required inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10 02949426" aria-label="رقم الموبايل بدون كود الدولة"></div><div class="small-note" style="margin-top:5px">كود مصر +20 مضاف تلقائيًا — أدخل باقي الرقم فقط، مثال: 10 02949426</div>
+      <label for="service">نوع الخدمة</label>
+      <select id="service">
+        <option>تقديم وارد</option><option>تقديم صادر</option><option>علم وزن</option><option>تعديل بيانات</option><option>استعلام</option>
+      </select>
+      <button class="primary full" type="submit">＋ إنشاء تذكرة</button>
+    </form>
+    <div id="ticketResult" class="ticket-result hidden"></div>
+    <div id="customerNotice"></div>
+  </section>
+
+  <section id="employee" class="panel hidden">
+    <h2>شاشة الموظف — إدارة التذاكر</h2>
+    <p class="muted">استدعِ العميل، أعد النداء الصوتي، أو أرسل رسالة واتساب.</p>
+    <div class="actions" style="margin:12px 0">
+      <button class="light" id="repeatBtn">تكرار آخر نداء</button>
+      <button class="gray" id="stopBtn">إيقاف الصوت</button>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>رقم الدور</th><th>اسم العميل</th><th>الموبايل</th><th>الخدمة</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+      <tbody id="ticketRows"></tbody>
+    </table></div>
+    <div id="employeeEmpty" class="empty hidden">لا توجد تذاكر حاليًا.</div>
+    <p class="small-note">* رسالة واتساب تفتح محادثة العميل برسالة جاهزة. الإرسال النهائي يتم من تطبيق واتساب بعد الضغط على إرسال.</p>
+  </section>
+
+  <section id="display" class="panel hidden">
+    <h2>شاشة الانتظار</h2>
+    <p class="muted">العميل الذي يتم استدعاؤه حاليًا</p>
+    <div class="display-box">
+      <div>رقم التذكرة الحالية</div><div class="number" id="displayNumber">---</div>
+      <div class="person" id="displayName">في انتظار الاستدعاء</div>
+      <div class="service" id="displayService">—</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="muted">قائمة الانتظار</span><strong id="displayWaiting">0 عميل</strong></div>
+    <div id="displayQueue"></div>
+  </section>
+</main>
+<footer>Prototype preview • البيانات محفوظة على نفس الجهاز والمتصفح فقط</footer>
+<script>
+const KEY='receptionQueuePreview_v1';
+let state=load();
+let lastCalled=null;
+let repeatTimer=null;
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{next:1,tickets:[],current:null}}catch(e){return {next:1,tickets:[],current:null}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function ticketNo(n){return 'A-'+String(n).padStart(3,'0')}
+function activeTickets(){return state.tickets.filter(t=>t.status!=='منتهية')}
+function say(t){if(!('speechSynthesis'in window)){alert('المتصفح لا يدعم النداء الصوتي.');return}speechSynthesis.cancel();const msg=new SpeechSynthesisUtterance(`رقم ${t.no.replace('-',' ')}، العميل ${t.name}، برجاء التوجه إلى شباك خدمة العملاء`);msg.lang='ar-EG';msg.rate=.88;speechSynthesis.speak(msg);lastCalled=t}
+function callTicket(id){const t=state.tickets.find(x=>x.id===id);if(!t)return;
+ state.tickets.forEach(x=>{if(x.status==='جاري الاستدعاء')x.status='انتظار'});
+ t.status='جاري الاستدعاء';t.calledAt=Date.now();t.expiresAt=Date.now()+15*60*1000;state.current=id;save();say(t);
+}
+function finish(id,reason='تم إنهاؤها'){const t=state.tickets.find(x=>x.id===id);if(!t)return;t.status='منتهية';t.closedAt=Date.now();t.closeReason=reason;if(state.current===id)state.current=null;save()}
+function whatsapp(t){const msg=`عزيزي العميل، دوركم رقم (${t.no}) أصبح جاهزًا برجاء التوجه إلى شباك خدمة العملاء خلال ١٥ دقيقة و سيتم اغلاق التذكرة تلقائيا بعد انتهاء المهلة`;const url='https://wa.me/'+t.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(msg);window.open(url,'_blank')}
+function render(){
+ const tickets=state.tickets, active=activeTickets(), waiting=active.filter(t=>t.status==='انتظار'), called=active.filter(t=>t.status==='جاري الاستدعاء');
+ document.getElementById('waitingCount').textContent=waiting.length;document.getElementById('calledCount').textContent=called.length;document.getElementById('closedCount').textContent=tickets.filter(t=>t.status==='منتهية').length;
+ const rows=document.getElementById('ticketRows');rows.innerHTML=active.length?active.map(t=>`<tr><td><b dir="ltr">${esc(t.no)}</b></td><td>${esc(t.name)}</td><td dir="ltr">${esc(t.phone.replace(/^\\+20/, '+20 '))}</td><td>${esc(t.service)}</td><td><span class="pill ${t.status==='جاري الاستدعاء'?'called':''}">${esc(t.status)}</span></td><td><div class="actions"><button class="success" onclick="callTicket('${t.id}')">استدعاء</button><button class="light" onclick="whatsappById('${t.id}')">واتساب</button><button class="gray" onclick="finish('${t.id}')">إنهاء</button></div></td></tr>`).join(''):'';
+ document.getElementById('employeeEmpty').classList.toggle('hidden',active.length>0);
+ const current=tickets.find(t=>t.id===state.current&&t.status==='جاري الاستدعاء');
+ document.getElementById('displayNumber').textContent=current?current.no:'---';document.getElementById('displayName').textContent=current?current.name:'في انتظار الاستدعاء';document.getElementById('displayService').textContent=current?current.service:'—';
+ document.getElementById('displayWaiting').textContent=waiting.length+' عميل';
+ document.getElementById('displayQueue').innerHTML=waiting.length?waiting.map(t=>`<div style="display:flex;justify-content:space-between;padding:12px 2px;border-bottom:1px solid var(--line)"><b dir="ltr">${esc(t.no)}</b><span>${esc(t.name)}</span><span class="muted">${esc(t.service)}</span></div>`).join(''):'<div class="empty">لا يوجد عملاء في الانتظار</div>';
+}
+function whatsappById(id){const t=state.tickets.find(x=>x.id===id);if(t)whatsapp(t)}
+document.getElementById('ticketForm').addEventListener('submit',e=>{
+ e.preventDefault();const name=document.getElementById('customerName').value.trim(),localPhone=document.getElementById('mobile').value.replace(/\\D/g,''),service=document.getElementById('service').value;const phone='+20'+localPhone;
+ if(!name){return}if(!/^(10|11|12|15)[0-9]{8}$/.test(localPhone)){document.getElementById('customerNotice').innerHTML='<div class="notice error">أدخل 10 أرقام بعد كود مصر، ويبدأ الرقم بـ 10 أو 11 أو 12 أو 15.</div>';return}
+ const no=ticketNo(state.next++),t={id:String(Date.now())+Math.random().toString(16).slice(2),no,name,phone,service,status:'انتظار',createdAt:Date.now()};
+ state.tickets.push(t);save();document.getElementById('ticketResult').innerHTML=`<span>تم إنشاء التذكرة بنجاح</span><strong>${no}</strong><span>${esc(name)} — ${esc(service)}</span>`;document.getElementById('ticketResult').classList.remove('hidden');document.getElementById('customerNotice').innerHTML='<div class="notice">احتفظ برقم التذكرة حتى يحين دورك.</div>';e.target.reset();
+});
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['customer','employee','display'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==b.dataset.tab));render()}));
+document.getElementById('repeatBtn').addEventListener('click',()=>{const t=state.tickets.find(x=>x.id===state.current&&x.status==='جاري الاستدعاء')||lastCalled;if(t)say(t);else alert('لا يوجد عميل تم استدعاؤه.')});
+document.getElementById('stopBtn').addEventListener('click',()=>{if('speechSynthesis'in window)speechSynthesis.cancel();if(repeatTimer)clearInterval(repeatTimer)});
+window.addEventListener('storage',e=>{if(e.key===KEY){state=load();render()}});
+setInterval(()=>{let changed=false;const now=Date.now();state.tickets.forEach(t=>{if(t.status==='جاري الاستدعاء'&&t.expiresAt&&now>=t.expiresAt){t.status='منتهية';t.closedAt=now;t.closeReason='انتهاء مهلة 15 دقيقة';if(state.current===t.id)state.current=null;changed=true}});if(changed)save()},1000);
+render();
+</script>
+</body></html>
